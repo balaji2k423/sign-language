@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Language To Text</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 20px;
+      text-align: center;
+      border-bottom: 2px solid #00d4ff33;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: #00d4ff;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .left { display: flex; flex-direction: column; gap: 16px; }
+
+    .camera-box {
+      position: relative;
+      background: #111;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #00d4ff44;
+    }
+
+    .camera-box img { width: 100%; display: block; }
+
+    .cam-label {
+      position: absolute;
+      top: 8px; left: 12px;
+      font-size: 0.75rem;
+      color: #00d4ff;
+      background: #0008;
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    .output-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .output-card {
+      background: #1a1a2e;
+      border: 1px solid #00d4ff22;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .output-card .label {
+      font-size: 0.7rem;
+      color: #00d4ff99;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .output-card .value {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #fff;
+      word-break: break-all;
+      min-height: 36px;
+    }
+
+    .sentence-card {
+      background: #1a1a2e;
+      border: 1px solid #00d4ff22;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .sentence-card .label {
+      font-size: 0.7rem;
+      color: #00d4ff99;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .sentence-card .value {
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #fff;
+      min-height: 36px;
+      word-break: break-word;
+    }
+
+    .right { display: flex; flex-direction: column; gap: 16px; }
+
+    .roi-box {
+      background: #111;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #00d4ff44;
+      position: relative;
+    }
+
+    .roi-box img { width: 100%; display: block; }
+
+    .suggestions-box {
+      background: #1a1a2e;
+      border: 1px solid #ff6b6b33;
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .suggestions-box h3 {
+      font-size: 0.75rem;
+      color: #ff6b6b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .suggest-btn {
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 12px;
+      background: #16213e;
+      border: 1px solid #00d4ff33;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 1rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .suggest-btn:hover { background: #0f3460; border-color: #00d4ff; }
+
+    .clear-btn {
+      width: 100%;
+      padding: 12px;
+      background: #ff6b6b22;
+      border: 1px solid #ff6b6b55;
+      border-radius: 8px;
+      color: #ff6b6b;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .clear-btn:hover { background: #ff6b6b44; }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: #00ff88;
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      .output-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>✋ Sign Language → Text</h1>
+  <p style="color:#aaa; margin-top:6px; font-size:0.85rem;">
+    <span class="status-dot"></span>Live Detection Active
+  </p>
+</header>
+
+<div class="container">
+
+  <div class="left">
+    <div class="camera-box">
+      <span class="cam-label">📷 LIVE CAMERA</span>
+      <img id="mainFrame" src="" alt="Camera feed" />
+    </div>
+
+    <div class="output-grid">
+      <div class="output-card">
+        <div class="label">Character</div>
+        <div class="value" id="symbol">—</div>
+      </div>
+      <div class="output-card">
+        <div class="label">Word</div>
+        <div class="value" id="word">—</div>
+      </div>
+      <div class="output-card">
+        <div class="label">Letters</div>
+        <div class="value" id="wordLen">0</div>
+      </div>
+    </div>
+
+    <div class="sentence-card">
+      <div class="label">Sentence</div>
+      <div class="value" id="sentence">—</div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="roi-box">
+      <span class="cam-label">🔍 PROCESSED ROI</span>
+      <img id="roiFrame" src="" alt="ROI" />
+    </div>
+
+    <div class="suggestions-box">
+      <h3>💡 Suggestions</h3>
+      <button class="suggest-btn" id="sug0" onclick="applySuggestion(0)"></button>
+      <button class="suggest-btn" id="sug1" onclick="applySuggestion(1)"></button>
+      <button class="suggest-btn" id="sug2" onclick="applySuggestion(2)"></button>
+    </div>
+
+    <button class="clear-btn" onclick="clearAll()">🗑 Clear All</button>
+  </div>
+
+</div>
+
+<script>
+  async function fetchState() {
+    try {
+      const res  = await fetch('/state');
+      const data = await res.json();
+
+      if (data.main_frame)
+        document.getElementById('mainFrame').src = 'data:image/jpeg;base64,' + data.main_frame;
+      if (data.roi_frame)
+        document.getElementById('roiFrame').src  = 'data:image/jpeg;base64,' + data.roi_frame;
+
+      document.getElementById('symbol').textContent   = data.symbol   || '—';
+      document.getElementById('word').textContent     = data.word     || '—';
+      document.getElementById('sentence').textContent = data.sentence || '—';
+      document.getElementById('wordLen').textContent  = (data.word || '').length;
+
+      const sugs = data.suggestions || [];
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById('sug' + i);
+        btn.textContent   = sugs[i] || '';
+        btn.style.display = sugs[i] ? 'block' : 'none';
+      }
+
+    } catch (e) {
+      console.error('Fetch error:', e);
+    }
+    setTimeout(fetchState, 100);
+  }
+
+  async function applySuggestion(index) {
+    await fetch('/suggest/' + index);
+  }
+
+  async function clearAll() {
+    await fetch('/clear');
+    document.getElementById('symbol').textContent   = '—';
+    document.getElementById('word').textContent     = '—';
+    document.getElementById('sentence').textContent = '—';
+    document.getElementById('wordLen').textContent  = '0';
+  }
+
+  fetchState();
+</script>
+
+</body>
+</html>

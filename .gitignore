@@ -1,0 +1,7 @@
+clean_env/
+venv/
+__pycache__/
+*.pyc
+*.pkl
+*.h5
+*.pt
